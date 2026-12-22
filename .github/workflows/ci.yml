@@ -1,18 +1,21 @@
 name: CI/CD
 
 on:
+  # CI sur toutes les branches
   push:
-    branches: [main, dev]
+    branches:
+      - '**'
 
+  # CI sur toutes les Pull Requests
   pull_request:
-    branches: [main, dev]
 
+  # Déclenchement manuel
   workflow_dispatch:
 
 # Permissions minimales par défaut
 permissions: {}
 
-# Évite les exécutions concurrentes sur une même branche
+# Annule les anciennes exécutions d'une même branche
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
@@ -31,12 +34,17 @@ jobs:
       pages: read
 
     steps:
+      # Checkout
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
+      # Bun
       - name: Setup Bun
-        uses: oven-sh/setup-bun@v2
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
 
+      # Dependencies
       - name: Install dependencies
         run: bun install --frozen-lockfile
 
@@ -49,22 +57,24 @@ jobs:
         run: bun run format:check
 
       # Vitest
-      - name: Run tests
-        run: bun run test:run --passWithNoTests
+      - name: Run unit tests
+        run: bun run test:run --passWithNoTests # à changer dès qu'il y a des tests
 
-      # TypeScript + Vite
+      # TypeScript + Vite production build
       - name: Build project
         run: bun run build
 
-      # Configure GitHub Pages only for production
+      # ==========================================
+      # GitHub Pages - Production artifact
+      # ==========================================
+
       - name: Configure GitHub Pages
-        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        if: github.ref == 'refs/heads/master' && github.event_name != 'pull_request'
         uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
 
-      # Upload the production build
       - name: Upload GitHub Pages artifact
-        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
-        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        if: github.ref == 'refs/heads/master' && github.event_name != 'pull_request'
+        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
           path: ./dist
 
@@ -76,9 +86,11 @@ jobs:
 
     needs: validate
 
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    # Production uniquement
+    if: github.ref == 'refs/heads/master' && github.event_name != 'pull_request'
 
     runs-on: ubuntu-latest
+    timeout-minutes: 10
 
     environment:
       name: github-pages
