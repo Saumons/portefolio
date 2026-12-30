@@ -18,7 +18,7 @@
     "check": "bun run lint && bun run format:check && bun run typecheck && bun run test:run"
   },
   "dependencies": {
-    "lucide-react": "^1.94.0",
+    "lucide-react": "^1.96.0",
     "motion": "^15.0.3",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
